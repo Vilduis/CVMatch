@@ -1,8 +1,11 @@
 import { desc, eq, sql } from "drizzle-orm"
 import Link from "next/link"
-import { ArrowRight, FileSearch, Sparkles } from "lucide-react"
+import { ArrowRight, FileSearch } from "lucide-react"
 import { db } from "@/db"
 import { analyses } from "@/db/schema"
+import { EmptyState } from "@/components/dashboard/empty-state"
+import { PageHeader } from "@/components/dashboard/page-header"
+import { StatGrid, type Stat } from "@/components/dashboard/stat-grid"
 import { Button } from "@/components/ui/button"
 import {
   Pagination,
@@ -14,9 +17,12 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination"
 import { getCurrentUser } from "@/lib/current-user"
+import { INTERVIEW_THRESHOLD } from "@/lib/score"
 import { AnalisisRow } from "./analisis-card"
 
 const PER_PAGE = 10
+
+export const metadata = { title: "Historial — CVMatch" }
 
 export default async function HistorialPage({
   searchParams,
@@ -30,7 +36,7 @@ export default async function HistorialPage({
     .select({
       total: sql<number>`count(*)::int`,
       sumScore: sql<number>`coalesce(sum(${analyses.matchScore}), 0)::int`,
-      excellentCount: sql<number>`(count(*) filter (where ${analyses.matchScore} >= 70))::int`,
+      excellentCount: sql<number>`(count(*) filter (where ${analyses.matchScore} >= ${INTERVIEW_THRESHOLD}))::int`,
     })
     .from(analyses)
     .where(eq(analyses.userId, dbUser.id))
@@ -56,86 +62,54 @@ export default async function HistorialPage({
     .limit(PER_PAGE)
     .offset((page - 1) * PER_PAGE)
 
-  const stats = [
-    { label: "Análisis totales", value: String(total), suffix: "" },
+  const stats: Stat[] = [
+    { label: "Análisis", value: String(total) },
     {
-      label: "Score promedio",
+      label: "Puntaje promedio",
       value: total > 0 ? String(avgScore) : "—",
-      suffix: total > 0 ? "/100" : "",
+      suffix: total > 0 ? "/100" : undefined,
     },
     {
-      label: "Excelentes (≥ 70)",
+      label: `Listos para entrevista (≥ ${INTERVIEW_THRESHOLD})`,
       value: total > 0 ? String(excellentCount) : "—",
-      suffix: "",
     },
   ]
 
   return (
     <div className="flex flex-col gap-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-            Espacio de trabajo
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
-            Historial
-          </h1>
-          <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">
-            Todos tus análisis ordenados del más reciente al más antiguo.
-          </p>
-        </div>
-        <Button asChild size="sm" className="h-8 gap-1.5">
-          <Link href="/dashboard/analizar">
-            <Sparkles className="size-3.5" />
-            Nuevo análisis
-          </Link>
-        </Button>
-      </header>
-
-      {total > 0 && (
-        <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-border/60 bg-border/40">
-          {stats.map(({ label, value, suffix }) => (
-            <div
-              key={label}
-              className="flex flex-col gap-1 bg-card/40 px-4 py-4 sm:px-5 sm:py-5"
-            >
-              <p className="text-[10.5px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
-                {label}
-              </p>
-              <p className="font-mono text-2xl font-semibold tabular-nums sm:text-3xl">
-                {value}
-                {suffix && (
-                  <span className="ml-0.5 text-[12px] font-medium text-muted-foreground">
-                    {suffix}
-                  </span>
-                )}
-              </p>
-            </div>
-          ))}
-        </div>
-      )}
+      <PageHeader
+        title="Historial"
+        description="Tus análisis, del más reciente al más antiguo."
+      />
 
       {total === 0 ? (
-        <EmptyState />
+        <EmptyState
+          icon={FileSearch}
+          title="Aún no tienes análisis"
+          description="Cada oferta que analices aparecerá aquí con su puntaje, para que compares dónde postular primero."
+          action={
+            <Button asChild size="cta">
+              <Link href="/dashboard/analizar">
+                Analizar mi CV
+                <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </Button>
+          }
+        />
       ) : (
-        <div className="flex flex-col gap-5">
-          <div className="overflow-hidden rounded-xl border border-border/60">
-            <div className="hidden grid-cols-[64px_1fr_auto_auto] items-center gap-4 border-b border-border/60 bg-card/40 px-5 py-2.5 text-[10.5px] font-medium tracking-[0.16em] text-muted-foreground uppercase sm:grid">
-              <span>Score</span>
-              <span>Puesto</span>
-              <span className="text-right">Fecha</span>
-              <span className="w-[88px]" />
-            </div>
-            <ul className="stagger">
+        <>
+          <StatGrid stats={stats} />
+          <section aria-label="Análisis" className="flex flex-col gap-5">
+            <ul className="stagger overflow-hidden rounded-3xl border border-border bg-card shadow-[var(--shadow-sm)]">
               {userAnalyses.map((analysis) => (
                 <AnalisisRow key={analysis.id} analysis={analysis} />
               ))}
             </ul>
-          </div>
-          {totalPages > 1 && (
-            <HistorialPagination page={page} totalPages={totalPages} />
-          )}
-        </div>
+            {totalPages > 1 && (
+              <HistorialPagination page={page} totalPages={totalPages} />
+            )}
+          </section>
+        </>
       )}
     </div>
   )
@@ -199,32 +173,4 @@ function getPageItems(current: number, total: number): (number | "ellipsis")[] {
   if (right < total - 1) items.push("ellipsis")
   items.push(total)
   return items
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/60 bg-card/30 px-6 py-16 text-center sm:py-20">
-      <div className="flex size-12 items-center justify-center rounded-full bg-muted">
-        <FileSearch
-          className="size-5 text-muted-foreground"
-          strokeWidth={1.75}
-        />
-      </div>
-      <p className="mt-5 text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-        Sin análisis aún
-      </p>
-      <h2 className="mt-3 text-xl font-semibold tracking-tight">
-        Tu historial está vacío.
-      </h2>
-      <p className="mx-auto mt-2 max-w-sm text-[13.5px] leading-relaxed text-muted-foreground">
-        Cada análisis que ejecutes aparecerá aquí con su score y resumen.
-      </p>
-      <Button asChild className="mt-6 gap-1.5">
-        <Link href="/dashboard/analizar">
-          Analizar mi CV
-          <ArrowRight className="size-3.5" />
-        </Link>
-      </Button>
-    </div>
-  )
 }

@@ -1,8 +1,39 @@
+import type { ReactNode } from "react"
 import Link from "next/link"
-import { ArrowRight, CheckCircle2, OctagonX } from "lucide-react"
+import { ArrowRight, Check, CircleAlert } from "lucide-react"
+import { Container } from "@/components/marketing/container"
 import { Button } from "@/components/ui/button"
+import { SUPPORT_EMAIL } from "@/lib/faq"
 import { isPlanId, PLANS } from "@/lib/plans"
 import { stripe } from "@/lib/stripe"
+import { cn } from "@/lib/utils"
+
+export const metadata = { title: "Pago — CVMatch" }
+
+type Purchase = { credits: number; plan: string; total: string | null }
+
+async function getPurchase(sessionId?: string): Promise<Purchase | null> {
+  if (!sessionId) return null
+  try {
+    const session = await stripe.checkout.sessions.retrieve(sessionId)
+    if (session.payment_status !== "paid") return null
+    const planId = session.metadata?.planId
+    return {
+      credits: parseInt(session.metadata?.credits ?? "0", 10),
+      plan: isPlanId(planId) ? PLANS[planId].nombre : "",
+      total:
+        session.amount_total != null && session.currency
+          ? new Intl.NumberFormat("es-PE", {
+              style: "currency",
+              currency: session.currency.toUpperCase(),
+            }).format(session.amount_total / 100)
+          : null,
+    }
+  } catch {
+    // session_id inválido o de otra cuenta de Stripe
+    return null
+  }
+}
 
 export default async function ExitoPage({
   searchParams,
@@ -10,89 +41,122 @@ export default async function ExitoPage({
   searchParams: Promise<{ session_id?: string }>
 }) {
   const { session_id } = await searchParams
-
-  let paid = false
-  let credits = 0
-  let planNombre = ""
-
-  if (session_id) {
-    try {
-      const session = await stripe.checkout.sessions.retrieve(session_id)
-      if (session.payment_status === "paid") {
-        paid = true
-        credits = parseInt(session.metadata?.credits ?? "0", 10)
-        const planId = session.metadata?.planId
-        planNombre = isPlanId(planId) ? PLANS[planId].nombre : ""
-      }
-    } catch {
-      // session_id inválido
-    }
-  }
-
-  if (!paid) {
-    return (
-      <main className="container mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
-        <div className="flex size-12 items-center justify-center rounded-full border border-destructive/30 bg-destructive/10">
-          <OctagonX className="size-5 text-destructive" />
-        </div>
-        <h1 className="mt-6 text-2xl font-semibold tracking-tight">
-          No se pudo confirmar el pago
-        </h1>
-        <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
-          El pago no fue procesado o el enlace ya no es válido.
-        </p>
-        <Button asChild className="mt-8">
-          <Link href="/precios">Ver planes</Link>
-        </Button>
-      </main>
-    )
-  }
+  const purchase = await getPurchase(session_id)
 
   return (
-    <main className="container mx-auto flex min-h-[70vh] max-w-md flex-col items-center justify-center px-4 py-16 text-center sm:px-6">
-      <div className="flex size-12 items-center justify-center rounded-full border border-[var(--success)]/30 bg-[var(--success)]/10">
-        <CheckCircle2 className="size-5 text-[var(--success)]" />
-      </div>
+    <main className="hero-wash">
+      <Container className="flex min-h-[calc(100svh-4rem)] items-center justify-center py-16">
+        {purchase ? <Success purchase={purchase} /> : <Failure />}
+      </Container>
+    </main>
+  )
+}
 
-      <p className="mt-6 text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-        Pago confirmado
-      </p>
-      <h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">
-        Listo para usar.
-      </h1>
+function Success({ purchase }: { purchase: Purchase }) {
+  const rows = [
+    purchase.plan && { label: "Plan", value: purchase.plan },
+    purchase.total && { label: "Total pagado", value: purchase.total },
+  ].filter(Boolean) as { label: string; value: string }[]
 
-      <p className="mt-4 text-[14px] leading-relaxed text-muted-foreground">
-        {planNombre ? (
-          <>
-            Plan{" "}
-            <span className="font-medium text-foreground">{planNombre}</span> —
-            compra exitosa.
-          </>
-        ) : (
-          "Tu compra fue exitosa."
-        )}
-      </p>
-
-      <div className="mt-6 inline-flex items-baseline gap-1.5 rounded-full border border-border/60 bg-card/40 px-3 py-1">
-        <span className="font-mono text-base font-semibold tabular-nums">
-          +{credits}
+  return (
+    <ResultCard
+      tone="success"
+      title="Pago confirmado"
+      description="Tus créditos se suman a tu saldo en unos segundos. No vencen: úsalos cuando quieras."
+    >
+      <p className="mt-8 font-display text-7xl leading-none font-semibold tracking-[-0.04em] tabular-nums">
+        +{purchase.credits}
+        <span className="ml-2 text-xl font-medium tracking-normal text-muted-foreground">
+          créditos
         </span>
-        <span className="text-[12px] text-muted-foreground">
-          análisis acreditados
-        </span>
-      </div>
+      </p>
 
-      <div className="mt-8 flex w-full flex-col gap-2 sm:flex-row sm:justify-center">
-        <Button asChild className="w-full gap-1.5 sm:w-auto">
+      {rows.length > 0 && (
+        <dl className="mt-8 divide-y divide-border rounded-2xl border border-border text-left text-sm">
+          {rows.map(({ label, value }) => (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-4 px-4 py-3"
+            >
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="font-medium tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <Button asChild size="cta">
           <Link href="/dashboard/analizar">
             Analizar mi CV
-            <ArrowRight className="size-3.5" />
+            <ArrowRight className="size-4" aria-hidden />
           </Link>
         </Button>
-        <Button asChild variant="outline" className="w-full sm:w-auto">
-          <Link href="/dashboard/historial">Ver historial</Link>
+        <Button asChild size="cta" variant="outline" className="bg-card">
+          <Link href="/dashboard/creditos">Ver mis créditos</Link>
         </Button>
       </div>
-    </main>
+    </ResultCard>
+  )
+}
+
+function Failure() {
+  return (
+    <ResultCard
+      tone="warning"
+      title="No pudimos confirmar el pago"
+      description="El pago no se completó o el enlace ya no es válido. Si se hizo el cobro, escríbenos y lo revisamos."
+    >
+      <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
+        <Button asChild size="cta">
+          <Link href="/#precios">
+            Volver a los planes
+            <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </Button>
+        <Button asChild size="cta" variant="outline" className="bg-card">
+          <a href={`mailto:${SUPPORT_EMAIL}`}>Contactar a soporte</a>
+        </Button>
+      </div>
+    </ResultCard>
+  )
+}
+
+function ResultCard({
+  tone,
+  title,
+  description,
+  children,
+}: {
+  tone: "success" | "warning"
+  title: string
+  description: string
+  children: ReactNode
+}) {
+  const Icon = tone === "success" ? Check : CircleAlert
+  return (
+    <section className="w-full max-w-lg rounded-[2rem] border border-border bg-card p-6 text-center shadow-[var(--shadow-lg)] sm:p-10">
+      <span
+        className={cn(
+          "mx-auto flex size-14 items-center justify-center rounded-2xl",
+          tone === "success"
+            ? "bg-[var(--brand-leaf)] text-white"
+            : "bg-[oklch(0.960_0.050_85)] text-[oklch(0.420_0.090_65)]"
+        )}
+      >
+        <Icon
+          className="size-6"
+          strokeWidth={tone === "success" ? 2.75 : 2}
+          aria-hidden
+        />
+      </span>
+      <h1 className="mt-6 font-display text-page leading-tight font-semibold tracking-[-0.03em]">
+        {title}
+      </h1>
+      <p className="mx-auto mt-2 max-w-sm text-body leading-relaxed text-muted-foreground">
+        {description}
+      </p>
+      {children}
+    </section>
   )
 }

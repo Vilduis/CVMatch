@@ -66,15 +66,15 @@ export default function CvEditor({
         <div>
           <Link
             href={`/dashboard/resultado/${analysisId}`}
-            className="inline-flex items-center gap-1.5 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground"
+            className="inline-flex items-center gap-1.5 text-caption text-muted-foreground transition-colors hover:text-foreground"
           >
             <ArrowLeft className="size-3.5" />
             Volver al análisis
           </Link>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight">
+          <h1 className="mt-4 font-display text-page leading-tight font-semibold tracking-[-0.03em]">
             Tu CV adaptado
           </h1>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+          <p className="mt-1.5 text-body text-muted-foreground">
             {changes} {changes === 1 ? "cambio sugerido" : "cambios sugeridos"}.
             Haz clic en cualquier texto para editarlo.
           </p>
@@ -84,30 +84,30 @@ export default function CvEditor({
           <div className="flex gap-2">
             <Button
               variant="outline"
-              size="sm"
+              size="cta"
               disabled={saving || !dirty}
               onClick={handleSave}
-              className="gap-1.5"
+              className="bg-card"
             >
-              <Save className="size-3.5" />
+              <Save className="size-4" aria-hidden />
               Guardar
             </Button>
             <Button
-              size="sm"
+              size="cta"
               disabled={saving || pending > 0}
               onClick={handleDownload}
-              className="flex-1 gap-1.5"
+              className="flex-1"
             >
               {saving ? (
-                <Loader2 className="size-3.5 animate-spin" />
+                <Loader2 className="size-4 animate-spin" />
               ) : (
-                <Download className="size-3.5" />
+                <Download className="size-4" aria-hidden />
               )}
               Descargar PDF
             </Button>
           </div>
           {pending > 0 && (
-            <p className="text-[12px] text-[var(--warning)]">
+            <p className="text-caption text-[oklch(0.480_0.110_65)]">
               Completa {pending} {pending === 1 ? "dato" : "datos"} entre
               corchetes para descargar.
             </p>
@@ -115,10 +115,10 @@ export default function CvEditor({
         </div>
       </div>
 
-      <article className="mx-auto w-full max-w-[794px] rounded-sm bg-white px-6 py-8 font-serif text-[14px] leading-snug text-neutral-900 shadow-lg sm:px-14 sm:py-12">
+      <article className="mx-auto w-full max-w-[794px] rounded-md border border-border bg-white px-6 py-8 font-cv text-sm leading-snug text-neutral-900 shadow-[var(--shadow-lg)] sm:px-14 sm:py-12">
         <header className="text-center">
-          <h2 className="font-serif text-[22px] font-bold">{cv.name}</h2>
-          <p className="mt-1 text-[13px]">{formatContact(cv.contact)}</p>
+          <h2 className="font-cv text-cv-name font-bold">{cv.name}</h2>
+          <p className="mt-1 text-caption">{formatContact(cv.contact)}</p>
         </header>
 
         {(cv.summary.text || cv.summary.suggested) && (
@@ -245,7 +245,7 @@ function PaperSection({
 }) {
   return (
     <section className="mt-5">
-      <h3 className="mb-2 border-b border-neutral-900 pb-0.5 font-serif text-[14.5px] font-bold tracking-wide uppercase">
+      <h3 className="mb-2 border-b border-neutral-900 pb-0.5 font-cv text-body font-bold tracking-wide uppercase">
         {title}
       </h3>
       {children}
@@ -295,7 +295,7 @@ function PaperTextarea({
       rows={1}
       onChange={(e) => onChange(e.target.value)}
       className={cn(
-        "field-sizing-content w-full resize-none rounded-sm bg-transparent text-justify outline-none hover:bg-neutral-100 focus:bg-blue-50",
+        "field-sizing-content w-full resize-none rounded-sm bg-transparent text-justify outline-none hover:bg-neutral-100 focus:bg-accent",
         className
       )}
     />
@@ -321,7 +321,7 @@ function BulletEditor({
       className={cn(
         "mt-1 border-l-2 pl-2",
         !changed && "border-transparent",
-        changed && "border-blue-500",
+        changed && "border-primary",
         changed && flagged && "border-amber-500",
         hasPlaceholder && "border-amber-500"
       )}
@@ -336,7 +336,7 @@ function BulletEditor({
       </div>
 
       {(changed || hasPlaceholder) && (
-        <div className="mt-1 mb-2 flex flex-col gap-1 font-sans text-[11.5px] leading-relaxed text-neutral-600">
+        <div className="mt-1 mb-2 flex flex-col gap-1 font-sans text-xs leading-relaxed text-neutral-600">
           {changed && bullet.reason && <p>{bullet.reason}</p>}
           {flagged && (
             <p className="text-amber-700">
@@ -355,7 +355,7 @@ function BulletEditor({
                 type="button"
                 disabled={bullet.text === bullet.original}
                 onClick={() => onChange({ text: bullet.original })}
-                className="font-medium text-blue-700 hover:underline disabled:text-neutral-400 disabled:no-underline"
+                className="font-medium text-primary hover:underline disabled:text-neutral-400 disabled:no-underline"
               >
                 {bullet.original ? "Usar original" : "Quitar"}
               </button>
@@ -363,7 +363,7 @@ function BulletEditor({
                 type="button"
                 disabled={usingSuggestion}
                 onClick={() => onChange({ text: bullet.suggested })}
-                className="font-medium text-blue-700 hover:underline disabled:text-neutral-400 disabled:no-underline"
+                className="font-medium text-primary hover:underline disabled:text-neutral-400 disabled:no-underline"
               >
                 Usar sugerencia
               </button>

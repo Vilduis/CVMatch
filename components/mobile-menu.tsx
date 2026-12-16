@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import type { Session } from "next-auth"
 import { ChevronRight, LogOut, Menu, X } from "lucide-react"
@@ -17,8 +17,8 @@ import {
 } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import LogoMark from "./logo-mark"
-
-const navLinks = [{ label: "Precios", href: "/precios" }]
+import { MARKETING_LINKS } from "./marketing/links"
+import { isSamePageHash, scrollToHash } from "./marketing/scroll"
 
 export default function MobileMenu({
   session,
@@ -28,6 +28,13 @@ export default function MobileMenu({
   loading: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const pendingHash = useRef<string | null>(null)
+
+  // El panel bloquea el scroll: se desplaza recién cuando termina de cerrarse
+  function goToSection(href: string) {
+    pendingHash.current = href
+    setOpen(false)
+  }
   const user = session?.user
 
   return (
@@ -36,7 +43,10 @@ export default function MobileMenu({
         <Button
           asChild
           size="sm"
-          className={cn("h-8 px-3 text-[13px]", loading && "invisible")}
+          className={cn(
+            "h-9 rounded-full px-4 text-caption",
+            loading && "invisible"
+          )}
         >
           <Link href="/auth?tab=registro">Empezar gratis</Link>
         </Button>
@@ -53,6 +63,12 @@ export default function MobileMenu({
           side="top"
           showCloseButton={false}
           className="gap-0 rounded-b-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+          onCloseAutoFocus={(e) => {
+            if (!pendingHash.current) return
+            e.preventDefault()
+            scrollToHash(pendingHash.current)
+            pendingHash.current = null
+          }}
         >
           <SheetTitle className="sr-only">Menú</SheetTitle>
           <SheetDescription className="sr-only">
@@ -63,7 +79,7 @@ export default function MobileMenu({
             <SheetClose asChild>
               <Link href="/" className="flex items-center gap-2">
                 <LogoMark />
-                <span className="text-[15px] font-semibold tracking-tight">
+                <span className="font-display text-title font-semibold tracking-tight">
                   CVMatch
                 </span>
               </Link>
@@ -75,9 +91,14 @@ export default function MobileMenu({
             </SheetClose>
           </div>
 
-          <nav className="flex flex-col px-2 pt-2">
-            {navLinks.map(({ label, href }) => (
-              <MenuLink key={href} href={href} label={label} />
+          <nav aria-label="Principal" className="flex flex-col px-2 pt-2">
+            {MARKETING_LINKS.map(({ label, href }) => (
+              <MenuLink
+                key={href}
+                href={href}
+                label={label}
+                onSection={goToSection}
+              />
             ))}
             {user && <MenuLink href="/dashboard/analizar" label="Dashboard" />}
           </nav>
@@ -88,7 +109,7 @@ export default function MobileMenu({
                 <div className="flex items-center gap-3">
                   <Avatar className="size-9 shrink-0">
                     <AvatarImage src={user.image ?? ""} alt={user.name ?? ""} />
-                    <AvatarFallback className="bg-muted text-[12px] font-semibold">
+                    <AvatarFallback className="bg-muted text-xs font-semibold">
                       {user.name?.[0]?.toUpperCase() ?? "U"}
                     </AvatarFallback>
                   </Avatar>
@@ -100,7 +121,7 @@ export default function MobileMenu({
                   </div>
                 </div>
                 <SheetClose asChild>
-                  <Button asChild size="lg" className="w-full">
+                  <Button asChild size="cta" className="w-full">
                     <Link href="/dashboard/analizar">Ir al dashboard</Link>
                   </Button>
                 </SheetClose>
@@ -119,7 +140,7 @@ export default function MobileMenu({
             ) : (
               <div className="flex flex-col gap-2">
                 <SheetClose asChild>
-                  <Button asChild size="lg" className="w-full">
+                  <Button asChild size="cta" className="w-full">
                     <Link href="/auth?tab=registro">Empezar gratis</Link>
                   </Button>
                 </SheetClose>
@@ -127,14 +148,14 @@ export default function MobileMenu({
                   <Button
                     asChild
                     variant="outline"
-                    size="lg"
+                    size="cta"
                     className="w-full"
                   >
                     <Link href="/auth?tab=login">Iniciar sesión</Link>
                   </Button>
                 </SheetClose>
-                <p className="mt-1 text-center text-[12px] text-muted-foreground">
-                  5 análisis gratis al crear tu cuenta · Sin tarjeta
+                <p className="mt-1 text-center text-xs text-muted-foreground">
+                  5 créditos gratis al crear tu cuenta · Sin tarjeta
                 </p>
               </div>
             )}
@@ -145,12 +166,26 @@ export default function MobileMenu({
   )
 }
 
-function MenuLink({ href, label }: { href: string; label: string }) {
+function MenuLink({
+  href,
+  label,
+  onSection,
+}: {
+  href: string
+  label: string
+  onSection?: (href: string) => void
+}) {
   return (
     <SheetClose asChild>
       <Link
         href={href}
-        className="flex items-center justify-between rounded-lg px-3 py-3 text-[15px] font-medium text-foreground/90 transition-colors hover:bg-muted active:bg-muted"
+        onClick={(e) => {
+          if (onSection && isSamePageHash(href)) {
+            e.preventDefault()
+            onSection(href)
+          }
+        }}
+        className="flex items-center justify-between rounded-lg px-3 py-3 text-body font-medium text-foreground/90 transition-colors hover:bg-muted active:bg-muted"
       >
         {label}
         <ChevronRight className="size-4 text-muted-foreground" />

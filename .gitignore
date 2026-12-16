@@ -35,3 +35,7 @@ pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# instrucciones locales para agentes de IA
+CLAUDE.md
+AGENTS.md

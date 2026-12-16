@@ -5,6 +5,7 @@ import { db } from "@/db"
 import { analyses } from "@/db/schema"
 import { analyzeCv } from "@/lib/ai"
 import { refundCredit, reserveCredit } from "@/lib/credits"
+import { CV_MAX_BYTES, CV_MAX_MB, isSupportedCv, JD_MAX } from "@/lib/limits"
 import { parseCv } from "@/lib/parse-cv"
 
 export async function POST(req: NextRequest) {
@@ -17,13 +18,49 @@ export async function POST(req: NextRequest) {
     )
   }
 
-  const formData = await req.formData()
-  const file = formData.get("cv") as File | null
-  const jobDescription = formData.get("jobDescription") as string | null
+  // Margen para los otros campos del formulario; corta subidas enormes antes de leerlas
+  const contentLength = Number(req.headers.get("content-length") ?? 0)
+  if (contentLength > CV_MAX_BYTES + 64 * 1024) {
+    return tooLarge()
+  }
 
-  if (!file || !jobDescription?.trim()) {
+  let formData: FormData
+  try {
+    formData = await req.formData()
+  } catch {
+    return NextResponse.json({ error: "Solicitud inválida" }, { status: 400 })
+  }
+  const file = formData.get("cv")
+  const jobDescription = formData.get("jobDescription")
+
+  if (
+    !(file instanceof File) ||
+    file.size === 0 ||
+    typeof jobDescription !== "string" ||
+    !jobDescription.trim()
+  ) {
     return NextResponse.json(
       { error: "Faltan datos: CV y descripción del trabajo son requeridos" },
+      { status: 400 }
+    )
+  }
+
+  if (file.size > CV_MAX_BYTES) {
+    return tooLarge()
+  }
+
+  if (!isSupportedCv(file)) {
+    return NextResponse.json(
+      { error: "Formato no soportado. Sube un PDF o archivo Word (.docx)" },
+      { status: 415 }
+    )
+  }
+
+  if (jobDescription.length > JD_MAX) {
+    return NextResponse.json(
+      {
+        error: `La descripción del puesto supera los ${JD_MAX} caracteres. Recórtala e inténtalo de nuevo.`,
+      },
       { status: 400 }
     )
   }
@@ -89,4 +126,11 @@ export async function POST(req: NextRequest) {
   })
 
   return NextResponse.json({ id })
+}
+
+function tooLarge() {
+  return NextResponse.json(
+    { error: `El archivo supera ${CV_MAX_MB} MB` },
+    { status: 413 }
+  )
 }

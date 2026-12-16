@@ -6,15 +6,17 @@ import Link from "next/link"
 import {
   ArrowRight,
   CircleAlert,
+  Coins,
   FileText,
   Loader2,
-  Sparkles,
   UploadCloud,
   X,
 } from "lucide-react"
 import { toast } from "sonner"
+import { EmptyState } from "@/components/dashboard/empty-state"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
+import { CV_MAX_BYTES, CV_MAX_MB, isSupportedCv, JD_MAX } from "@/lib/limits"
 import { cn } from "@/lib/utils"
 
 interface AnalizarFormProps {
@@ -23,10 +25,7 @@ interface AnalizarFormProps {
 
 const ACCEPT =
   ".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-const MAX_MB = 10
-const MAX_BYTES = MAX_MB * 1024 * 1024
 const JD_RECOMMENDED = 200
-const JD_MAX = 6000
 
 export default function AnalizarForm({ credits }: AnalizarFormProps) {
   const router = useRouter()
@@ -39,15 +38,12 @@ export default function AnalizarForm({ credits }: AnalizarFormProps) {
 
   function handleFile(f: File | undefined | null) {
     if (!f) return
-    const isValid =
-      f.name.toLowerCase().endsWith(".pdf") ||
-      f.name.toLowerCase().endsWith(".docx")
-    if (!isValid) {
+    if (!isSupportedCv(f)) {
       toast.error("Solo se aceptan archivos PDF o Word (.docx)")
       return
     }
-    if (f.size > MAX_BYTES) {
-      toast.error(`El archivo supera ${MAX_MB} MB`)
+    if (f.size > CV_MAX_BYTES) {
+      toast.error(`El archivo supera ${CV_MAX_MB} MB`)
       return
     }
     setFile(f)
@@ -103,7 +99,7 @@ export default function AnalizarForm({ credits }: AnalizarFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-[1.05fr_1fr] lg:items-stretch">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-stretch">
         <Dropzone
           file={file}
           isDragging={isDragging}
@@ -156,15 +152,19 @@ function Dropzone({
   onDrop: (e: React.DragEvent) => void
 }) {
   return (
-    <FieldShell label="CV" step="01" help="PDF o Word (.docx) · Máx. 10 MB">
+    <FieldShell
+      label="Tu CV"
+      step={1}
+      help={`PDF o Word (.docx) · Máx. ${CV_MAX_MB} MB. Solo guardamos el texto.`}
+    >
       <div
         onDragOver={onDragOver}
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={cn(
-          "relative flex min-h-[260px] flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-input bg-card/30 p-6 text-center transition-colors",
-          isDragging && "border-primary/60 bg-primary/5",
-          file && "border-border bg-card/60",
+          "relative flex min-h-[180px] flex-1 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border bg-background p-6 text-center transition-colors sm:min-h-[260px]",
+          isDragging && "border-[var(--brand-leaf)] bg-[var(--brand-wash)]",
+          file && "border-solid border-border",
           loading && "pointer-events-none opacity-70"
         )}
       >
@@ -195,17 +195,14 @@ function EmptyDropzone({
 }) {
   return (
     <>
-      <div className="flex size-11 items-center justify-center rounded-full bg-muted">
-        <UploadCloud
-          className="size-5 text-muted-foreground"
-          strokeWidth={1.75}
-        />
+      <div className="flex size-12 items-center justify-center rounded-2xl bg-[var(--brand-wash)] text-[var(--brand-deep)]">
+        <UploadCloud className="size-5" strokeWidth={1.75} aria-hidden />
       </div>
       <div className="flex flex-col gap-0.5">
-        <p className="text-[13.5px] font-medium">
-          {isDragging ? "Suelta tu CV aquí" : "Arrastra tu CV"}
+        <p className="text-body font-medium">
+          {isDragging ? "Suelta tu CV aquí" : "Arrastra tu CV aquí"}
         </p>
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           o{" "}
           <button
             type="button"
@@ -216,9 +213,6 @@ function EmptyDropzone({
           </button>
         </p>
       </div>
-      <p className="mt-1 font-mono text-[10.5px] tracking-[0.16em] text-muted-foreground uppercase">
-        PDF · DOCX · 10 MB
-      </p>
     </>
   )
 }
@@ -228,13 +222,13 @@ function FilePreview({ file, onClear }: { file: File; onClear: () => void }) {
   const size = formatBytes(file.size)
   return (
     <div className="flex w-full max-w-sm flex-col items-center gap-3">
-      <div className="relative flex w-full items-center gap-3 rounded-md border border-border/60 bg-card px-3 py-2.5 text-left">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted text-[10px] font-semibold tracking-[0.08em] text-muted-foreground">
+      <div className="relative flex w-full items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-left shadow-[var(--shadow-sm)]">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--brand-wash)] text-2xs font-semibold text-[var(--brand-deep)]">
           {ext}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium">{file.name}</p>
-          <p className="mt-0.5 font-mono text-[11px] text-muted-foreground tabular-nums">
+          <p className="truncate text-sm font-medium">{file.name}</p>
+          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
             {size}
           </p>
         </div>
@@ -247,8 +241,8 @@ function FilePreview({ file, onClear }: { file: File; onClear: () => void }) {
           <X className="size-3.5" />
         </button>
       </div>
-      <p className="inline-flex items-center gap-1.5 text-[11px] text-muted-foreground">
-        <FileText className="size-3" />
+      <p className="inline-flex items-center gap-1.5 text-caption text-[var(--brand-deep)]">
+        <FileText className="size-3.5" aria-hidden />
         Listo para analizar
       </p>
     </div>
@@ -267,9 +261,9 @@ function JobDescriptionField({
   const tooShort = value.length > 0 && value.length < JD_RECOMMENDED
   return (
     <FieldShell
-      label="Descripción del puesto"
-      step="02"
-      help={`Pega los requisitos completos, no solo el título · ${JD_RECOMMENDED}+ caracteres recomendado`}
+      label="La oferta"
+      step={2}
+      help={`Pega los requisitos completos, no solo el título. Recomendado: ${JD_RECOMMENDED}+ caracteres.`}
     >
       <div className="relative">
         <Textarea
@@ -277,18 +271,19 @@ function JobDescriptionField({
           value={value}
           onChange={(e) => onChange(e.target.value.slice(0, JD_MAX))}
           disabled={disabled}
-          className="max-h-[320px] min-h-[260px] resize-none overflow-y-auto pb-9 font-sans text-[13.5px] leading-relaxed"
+          aria-label="Descripción del puesto"
+          className="max-h-[320px] min-h-[200px] resize-none overflow-y-auto rounded-2xl bg-background pb-9 text-sm leading-relaxed sm:min-h-[260px]"
         />
-        <div className="pointer-events-none absolute right-3 bottom-2.5 flex items-center gap-2 text-[11px] text-muted-foreground/80">
+        <div className="pointer-events-none absolute right-3.5 bottom-3 flex items-center gap-2 text-xs text-muted-foreground">
           {tooShort && (
             <span className="inline-flex items-center gap-1 text-[var(--warning)]">
               <CircleAlert className="size-3" />
               Muy corto
             </span>
           )}
-          <span className="font-mono tabular-nums">
+          <span className="tabular-nums">
             {value.length}
-            <span className="text-muted-foreground/60">/{JD_MAX}</span>
+            <span className="text-muted-foreground/70">/{JD_MAX}</span>
           </span>
         </div>
       </div>
@@ -302,25 +297,18 @@ function FieldShell({
   help,
   children,
 }: {
-  step: string
+  step: number
   label: string
   help: string
   children: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-border/60 bg-card/40 p-4">
-      <div className="flex items-baseline justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="font-mono text-[10.5px] font-medium text-muted-foreground">
-            {step}
-          </span>
-          <span className="text-[13px] font-medium tracking-tight">
-            {label}
-          </span>
-        </div>
-      </div>
+    <div className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-4 shadow-[var(--shadow-sm)] sm:p-5">
+      <h2 className="font-display text-title font-semibold tracking-tight">
+        {step}. {label}
+      </h2>
       {children}
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
+      <p className="text-caption leading-relaxed text-muted-foreground">
         {help}
       </p>
     </div>
@@ -340,21 +328,21 @@ function SubmitRow({
     <div className="flex flex-col gap-3">
       {loading && <IndeterminateBar />}
       <div className="flex flex-col-reverse items-stretch justify-between gap-3 sm:flex-row sm:items-center">
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-sm text-muted-foreground" aria-live="polite">
           {loading ? (
             <LoadingHint />
           ) : (
             <>
-              <span className="text-foreground/80">Costo:</span> 1 análisis ·{" "}
-              <span className="text-foreground/80">{creditsLine}</span>
+              Cuesta <span className="text-foreground">1 crédito</span> ·{" "}
+              {creditsLine}
             </>
           )}
         </p>
         <Button
           type="submit"
-          size="lg"
+          size="cta"
           disabled={loading || disabled}
-          className="gap-1.5 sm:min-w-[180px]"
+          className="sm:min-w-[200px]"
         >
           {loading ? (
             <>
@@ -363,9 +351,8 @@ function SubmitRow({
             </>
           ) : (
             <>
-              <Sparkles className="size-4" />
-              Analizar ahora
-              <ArrowRight className="size-3.5 opacity-70" />
+              Analizar mi CV
+              <ArrowRight className="size-4" aria-hidden />
             </>
           )}
         </Button>
@@ -377,7 +364,7 @@ function SubmitRow({
 function IndeterminateBar() {
   return (
     <div className="relative h-1 w-full overflow-hidden rounded-full bg-muted">
-      <span className="absolute inset-y-0 left-0 w-full origin-left animate-[indeterminate_1.4s_ease-in-out_infinite] bg-primary" />
+      <span className="absolute inset-y-0 left-0 w-full origin-left animate-[indeterminate_1.4s_ease-in-out_infinite] bg-[var(--brand-leaf)]" />
     </div>
   )
 }
@@ -400,7 +387,7 @@ function LoadingHint() {
 
   return (
     <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-      <span className="size-1.5 animate-pulse rounded-full bg-primary" />
+      <span className="size-1.5 animate-pulse rounded-full bg-[var(--brand-leaf)]" />
       {phrases[index]}
     </span>
   )
@@ -408,38 +395,24 @@ function LoadingHint() {
 
 function NoCreditsEmpty() {
   return (
-    <div className="rounded-xl border border-border/60 bg-card/40 p-10 text-center sm:p-14">
-      <div className="mx-auto flex size-12 items-center justify-center rounded-full border border-[var(--warning)]/30 bg-[var(--warning)]/10">
-        <CircleAlert className="size-5 text-[var(--warning)]" />
-      </div>
-      <p className="mt-5 text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-        Sin créditos
-      </p>
-      <h2 className="mt-3 text-2xl font-semibold tracking-tight">
-        No tienes créditos disponibles.
-      </h2>
-      <p className="mx-auto mt-3 max-w-md text-[13.5px] leading-relaxed text-muted-foreground">
-        Compra un paquete y sigue analizando puestos sin límite. Los créditos no
-        vencen.
-      </p>
-
-      <div className="mt-7 flex flex-col items-center justify-center gap-2 sm:flex-row">
-        <Button asChild size="lg" className="gap-1.5">
-          <Link href="/precios">
-            Ver planes
-            <ArrowRight className="size-3.5" />
-          </Link>
-        </Button>
-        <Button
-          asChild
-          size="lg"
-          variant="ghost"
-          className="text-muted-foreground hover:text-foreground"
-        >
-          <Link href="/dashboard/historial">Ver análisis anteriores</Link>
-        </Button>
-      </div>
-    </div>
+    <EmptyState
+      icon={Coins}
+      title="Te quedaste sin créditos"
+      description="Recarga un paquete para seguir analizando ofertas. Pago único y los créditos no vencen."
+      action={
+        <div className="flex flex-col items-center gap-2 sm:flex-row">
+          <Button asChild size="cta">
+            <Link href="/dashboard/creditos">
+              Recargar créditos
+              <ArrowRight className="size-4" aria-hidden />
+            </Link>
+          </Button>
+          <Button asChild size="cta" variant="ghost">
+            <Link href="/dashboard/historial">Ver mis análisis</Link>
+          </Button>
+        </div>
+      }
+    />
   )
 }
 

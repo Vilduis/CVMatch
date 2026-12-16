@@ -1,23 +1,10 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { LEVEL_META, scoreLevel } from "@/lib/score"
 
 const RADIUS = 54
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
-
-type Level = "excellent" | "moderate" | "low"
-
-function getLevel(score: number): Level {
-  if (score >= 70) return "excellent"
-  if (score >= 50) return "moderate"
-  return "low"
-}
-
-const levelStyles: Record<Level, { stroke: string; text: string }> = {
-  excellent: { stroke: "var(--success)", text: "text-[var(--success)]" },
-  moderate: { stroke: "var(--warning)", text: "text-[var(--warning)]" },
-  low: { stroke: "var(--danger)", text: "text-[var(--danger)]" },
-}
 
 interface ScoreRingProps {
   score: number
@@ -31,8 +18,7 @@ export function ScoreRing({
   strokeWidth = 6,
 }: ScoreRingProps) {
   const circleRef = useRef<SVGCircleElement>(null)
-  const level = getLevel(score)
-  const { stroke, text } = levelStyles[level]
+  const stroke = LEVEL_META[scoreLevel(score)].color
   const targetOffset = CIRCUMFERENCE * (1 - score / 100)
 
   useEffect(() => {
@@ -67,7 +53,7 @@ export function ScoreRing({
           fill="none"
           stroke="currentColor"
           strokeWidth={strokeWidth}
-          className="text-border"
+          className="text-muted"
         />
         <circle
           ref={circleRef}
@@ -84,13 +70,12 @@ export function ScoreRing({
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span
-          className={`font-mono text-[44px] leading-none font-semibold tabular-nums ${text}`}
+          className="font-display text-5xl leading-none font-semibold tracking-[-0.04em] tabular-nums"
+          style={{ color: stroke }}
         >
           {score}
         </span>
-        <span className="mt-1 text-[10px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-          / 100
-        </span>
+        <span className="mt-1 text-xs text-muted-foreground">de 100</span>
       </div>
     </div>
   )

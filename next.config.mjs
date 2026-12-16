@@ -1,9 +1,11 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Sin AGENTS.md: las instrucciones del proyecto viven en CLAUDE.md
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   serverExternalPackages: ["pdf-parse"],
-  images: {
-    // 95 para ilustraciones con texto fino (p. ej. /auth), donde 75 se ve borroso
-    qualities: [75, 95],
+  async redirects() {
+    return [{ source: "/precios", destination: "/#precios", permanent: true }]
   },
 }
 

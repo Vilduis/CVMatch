@@ -5,7 +5,7 @@ import { auth } from "@/auth"
 import { db } from "@/db"
 import { tailoredCvs } from "@/db/schema"
 import { HarvardCvDocument } from "@/components/cv/harvard-pdf"
-import { pendingPlaceholders, tailoredCvSchema } from "@/lib/cv-types"
+import { pendingPlaceholders, parseTailoredCv } from "@/lib/cv-types"
 
 function fileName(name: string) {
   const slug = name
@@ -34,7 +34,7 @@ export async function GET(
     return NextResponse.json({ error: "No encontrado" }, { status: 404 })
   }
 
-  const cv = tailoredCvSchema.parse(JSON.parse(row.data))
+  const cv = parseTailoredCv(row.data)
   if (pendingPlaceholders(cv) > 0) {
     return NextResponse.json(
       { error: "Completa los datos entre corchetes antes de descargar" },

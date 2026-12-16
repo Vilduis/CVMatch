@@ -58,28 +58,24 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
 
   return (
     <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-      <SidebarHeader className="border-b border-sidebar-border px-2.5 py-3">
+      <SidebarHeader className="h-14 justify-center border-b border-sidebar-border px-2.5">
         <Link
           href="/"
           className="flex items-center gap-2 rounded-md px-1.5 py-0.5 outline-none group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0 focus-visible:ring-2 focus-visible:ring-sidebar-ring"
         >
-          <LogoMark className="h-5" />
-          <span className="truncate text-[13px] font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:hidden">
+          <LogoMark className="size-7 shrink-0 group-data-[collapsible=icon]:size-6" />
+          <span className="truncate font-display text-base font-semibold tracking-tight text-sidebar-foreground group-data-[collapsible=icon]:hidden">
             CVMatch
           </span>
         </Link>
       </SidebarHeader>
 
-      <SidebarContent className="px-1.5 pt-2">
-        <NavGroup
-          label="Espacio de trabajo"
-          items={workspaceNav}
-          pathname={pathname}
-        />
+      <SidebarContent className="gap-1 px-2 pt-3">
+        <NavGroup label="Trabajo" items={workspaceNav} pathname={pathname} />
         <NavGroup label="Cuenta" items={accountNav} pathname={pathname} />
       </SidebarContent>
 
-      <SidebarFooter className="border-t border-sidebar-border p-1.5">
+      <SidebarFooter className="border-t border-sidebar-border p-2">
         <UserWidget user={user} />
       </SidebarFooter>
 
@@ -103,7 +99,7 @@ function NavGroup({
 }) {
   return (
     <SidebarGroup className="px-0 py-1">
-      <SidebarGroupLabel className="px-2 text-[10px] font-medium tracking-[0.16em] text-muted-foreground/70 uppercase">
+      <SidebarGroupLabel className="px-2.5 text-xs font-medium text-muted-foreground">
         {label}
       </SidebarGroupLabel>
       <SidebarMenu>
@@ -116,13 +112,13 @@ function NavGroup({
                 isActive={active}
                 tooltip={title}
                 className={cn(
-                  "h-8 gap-2.5 rounded-md px-2 text-[13px] font-medium text-sidebar-foreground/75",
-                  "hover:bg-sidebar-accent/70 hover:text-sidebar-foreground",
-                  "data-active:bg-sidebar-accent data-active:font-medium data-active:text-sidebar-foreground"
+                  "h-9 gap-2.5 rounded-lg px-2.5 text-sm font-medium text-sidebar-foreground/75",
+                  "hover:bg-sidebar-accent hover:text-sidebar-foreground",
+                  "data-active:bg-[var(--brand-wash)] data-active:text-[var(--brand-deep)]"
                 )}
               >
                 <Link href={href}>
-                  <Icon className="size-3.5 shrink-0" />
+                  <Icon className="size-4 shrink-0" />
                   <span>{title}</span>
                 </Link>
               </SidebarMenuButton>
@@ -144,19 +140,19 @@ function UserWidget({ user }: { user: SidebarUser }) {
       <DropdownMenuTrigger asChild>
         <SidebarMenuButton
           tooltip={user.name ?? "Cuenta"}
-          className="h-10 gap-2.5 rounded-md px-1.5 hover:bg-sidebar-accent/70 data-[state=open]:bg-sidebar-accent"
+          className="h-12 gap-2.5 rounded-xl px-2 hover:bg-sidebar-accent data-[state=open]:bg-sidebar-accent"
         >
-          <Avatar className="size-7 shrink-0">
+          <Avatar className="size-8 shrink-0">
             <AvatarImage src={user.image ?? ""} alt={user.name ?? ""} />
-            <AvatarFallback className="bg-muted text-[10px] font-semibold">
+            <AvatarFallback className="bg-muted text-2xs font-semibold">
               {initial}
             </AvatarFallback>
           </Avatar>
           <div className="flex min-w-0 flex-1 flex-col text-left group-data-[collapsible=icon]:hidden">
-            <span className="truncate text-[12.5px] leading-tight font-medium">
+            <span className="truncate text-sm leading-tight font-medium">
               {user.name ?? "Sin nombre"}
             </span>
-            <span className="truncate text-[10.5px] leading-tight text-muted-foreground">
+            <span className="truncate text-xs leading-tight text-muted-foreground">
               {user.email}
             </span>
           </div>
@@ -171,10 +167,10 @@ function UserWidget({ user }: { user: SidebarUser }) {
       >
         <DropdownMenuLabel className="px-2 py-1.5">
           <div className="flex min-w-0 flex-col">
-            <span className="truncate text-[12.5px] font-medium">
+            <span className="truncate text-caption font-medium">
               {user.name}
             </span>
-            <span className="truncate text-[10.5px] font-normal text-muted-foreground">
+            <span className="truncate text-2xs font-normal text-muted-foreground">
               {user.email}
             </span>
           </div>
@@ -193,10 +189,10 @@ function UserWidget({ user }: { user: SidebarUser }) {
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
-          <a href="mailto:soporte@cvmatch.app">
+          <Link href="/dashboard/soporte">
             <LifeBuoy className="size-3.5" />
-            Soporte
-          </a>
+            Ayuda y soporte
+          </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild variant="destructive">

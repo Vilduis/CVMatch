@@ -4,7 +4,7 @@ import { db } from "@/db"
 import { tailoredCvs } from "@/db/schema"
 import CvEditor from "@/components/cv/cv-editor"
 import { getCurrentUser } from "@/lib/current-user"
-import { tailoredCvSchema } from "@/lib/cv-types"
+import { parseTailoredCv } from "@/lib/cv-types"
 
 export const metadata = { title: "CV adaptado — CVMatch" }
 
@@ -20,6 +20,6 @@ export default async function TailoredCvPage({
   })
   if (!row) notFound()
 
-  const cv = tailoredCvSchema.parse(JSON.parse(row.data))
+  const cv = parseTailoredCv(row.data)
   return <CvEditor analysisId={id} initialCv={cv} />
 }

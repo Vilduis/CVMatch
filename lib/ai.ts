@@ -1,10 +1,9 @@
 import { createDeepSeek } from "@ai-sdk/deepseek"
-import { generateObject } from "ai"
+import { generateText, Output } from "ai"
 import { z } from "zod"
+import { INTERVIEW_THRESHOLD, scoreRequirements } from "@/lib/score"
 
 const deepseek = createDeepSeek({ apiKey: process.env.AI_API_KEY })
-
-const INTERVIEW_THRESHOLD = 70
 
 const requirementSchema = z.object({
   requirement: z.string(),
@@ -27,21 +26,6 @@ export type AnalysisResult = {
   gaps: string[]
   cvSuggestions: string[]
   interviewQuestions?: string[]
-}
-
-const WEIGHT = { obligatorio: 3, deseable: 1 } as const
-const CREDIT = { cumple: 1, parcial: 0.5, sin_evidencia: 0, no_cumple: 0 }
-
-// El puntaje sale de la tabla de requisitos, no de la "impresión" del modelo,
-// para que sea consistente entre análisis y no se infle
-function scoreRequirements(requirements: z.infer<typeof requirementSchema>[]) {
-  let earned = 0
-  let total = 0
-  for (const r of requirements) {
-    earned += WEIGHT[r.type] * CREDIT[r.status]
-    total += WEIGHT[r.type]
-  }
-  return Math.round((earned / total) * 100)
 }
 
 function uniqueItems(items: string[], max: number) {
@@ -90,11 +74,11 @@ export async function analyzeCv(
   cvText: string,
   jobDescription: string
 ): Promise<AnalysisResult> {
-  const { object } = await generateObject({
+  const { output: object } = await generateText({
     model: deepseek("deepseek-flash"),
     providerOptions: { deepseek: { thinking: { type: "disabled" } } },
     temperature: 0.2,
-    schema: modelSchema,
+    output: Output.object({ schema: modelSchema }),
     system: SYSTEM,
     prompt: buildPrompt(cvText, jobDescription),
   })

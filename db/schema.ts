@@ -40,6 +40,3 @@ export const stripeEvents = pgTable("stripe_events", {
 })
 
 export type User = typeof users.$inferSelect
-export type NewUser = typeof users.$inferInsert
-export type Analysis = typeof analyses.$inferSelect
-export type NewAnalysis = typeof analyses.$inferInsert

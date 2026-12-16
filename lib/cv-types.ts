@@ -43,6 +43,10 @@ export const tailoredCvSchema = z.object({
 })
 
 export type TailoredCv = z.infer<typeof tailoredCvSchema>
+
+export function parseTailoredCv(data: string): TailoredCv {
+  return tailoredCvSchema.parse(JSON.parse(data))
+}
 export type CvBullet = z.infer<typeof bulletSchema>
 
 export const PLACEHOLDER = /\[[^\]]+\]/g

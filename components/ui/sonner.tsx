@@ -9,7 +9,7 @@ import {
   Loader2Icon,
 } from "lucide-react"
 
-// App dark-only: sin next-themes, el tema queda fijo en "dark".
+// Sin next-themes: la app es solo clara, así que el tema se fija en "light"
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
@@ -35,7 +35,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         },
       }}
       {...props}
-      theme="dark"
+      theme="light"
     />
   )
 }

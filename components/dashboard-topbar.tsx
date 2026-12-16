@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { CreditCard, Sparkles } from "lucide-react"
+import { Coins, Plus } from "lucide-react"
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Button } from "@/components/ui/button"
 import { SidebarTrigger } from "@/components/ui/sidebar"
+import { cn } from "@/lib/utils"
 
 const segmentLabels: Record<string, string> = {
   dashboard: "Dashboard",
@@ -23,6 +24,7 @@ const segmentLabels: Record<string, string> = {
   perfil: "Perfil",
   cv: "CV adaptado",
   cvs: "Mis CVs",
+  soporte: "Soporte",
 }
 
 interface TopbarProps {
@@ -34,13 +36,13 @@ export function DashboardTopbar({ credits }: TopbarProps) {
   const segments = pathname.split("/").filter(Boolean)
 
   return (
-    <header className="sticky top-0 z-30 flex h-12 shrink-0 items-center gap-2 border-b border-border/60 bg-background/80 px-3 supports-backdrop-filter:backdrop-blur-md sm:px-4">
+    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background/85 px-3 supports-backdrop-filter:backdrop-blur-md sm:px-5">
       <SidebarTrigger className="-ml-1 size-8 text-muted-foreground hover:text-foreground" />
 
-      <div className="mx-1 h-4 w-px bg-border/60" aria-hidden />
+      <div className="mx-1 h-4 w-px bg-border" aria-hidden />
 
       <Breadcrumb className="min-w-0 flex-1">
-        <BreadcrumbList className="text-[12.5px]">
+        <BreadcrumbList className="text-sm">
           {segments.map((seg, i) => {
             const isLast = i === segments.length - 1
             // Oculta el uuid de resultado/[id]
@@ -71,15 +73,15 @@ export function DashboardTopbar({ credits }: TopbarProps) {
         </BreadcrumbList>
       </Breadcrumb>
 
-      <div className="flex items-center gap-1.5">
+      <div className="flex items-center gap-2">
         <CreditsBadge credits={credits} />
         <Button
           asChild
           size="sm"
-          className="hidden h-7 gap-1 px-2.5 text-[12px] sm:inline-flex"
+          className="hidden h-9 gap-1.5 rounded-full px-4 text-caption sm:inline-flex"
         >
           <Link href="/dashboard/analizar">
-            <Sparkles className="size-3" />
+            <Plus className="size-3.5" aria-hidden />
             Nuevo análisis
           </Link>
         </Button>
@@ -93,12 +95,18 @@ function CreditsBadge({ credits }: { credits: number }) {
   return (
     <Link
       href="/dashboard/creditos"
-      className="inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-card/60 px-2.5 py-1 text-[11.5px] font-medium text-foreground/85 transition-colors hover:border-border hover:text-foreground"
+      aria-label={`${credits} créditos disponibles. Ver créditos`}
+      className={cn(
+        "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-caption font-medium transition-colors",
+        low
+          ? "border-[var(--warning)]/35 bg-[oklch(0.975_0.035_85)] text-[oklch(0.420_0.090_65)] hover:border-[var(--warning)]/60"
+          : "border-border bg-card text-foreground hover:bg-muted"
+      )}
     >
-      <CreditCard className="size-3 text-muted-foreground" />
-      <span className="font-mono tabular-nums">{credits}</span>
-      <span className="text-muted-foreground">
-        {low ? "créditos" : "análisis"}
+      <Coins className="size-3.5 opacity-70" aria-hidden />
+      <span className="tabular-nums">{credits}</span>
+      <span className="text-muted-foreground max-sm:sr-only">
+        {credits === 1 ? "crédito" : "créditos"}
       </span>
     </Link>
   )

@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
-import { Geist, Geist_Mono } from "next/font/google"
+import type { Metadata } from "next"
+import { Geist, Schibsted_Grotesk } from "next/font/google"
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import "./globals.css"
 
@@ -9,23 +11,37 @@ const geistSans = Geist({
   display: "swap",
 })
 
-const geistMono = Geist_Mono({
+const display = Schibsted_Grotesk({
   subsets: ["latin"],
-  variable: "--font-geist-mono",
+  variable: "--font-display-face",
   display: "swap",
 })
 
-export const metadata = {
-  title: "CVMatch AI — Analiza tu CV con IA",
-  description:
-    "Sube tu CV, pega la descripción del trabajo y descubre qué tan buen candidato eres para ese puesto.",
+export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    locale: "es_PE",
+    url: "/",
+    siteName: SITE_NAME,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+  },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="es"
-      className={cn("dark", geistSans.variable, geistMono.variable)}
+      className={cn(geistSans.variable, display.variable)}
       suppressHydrationWarning
     >
       <body>{children}</body>

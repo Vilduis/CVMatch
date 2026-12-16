@@ -1,16 +1,18 @@
 "use client"
 
 import { useState } from "react"
+import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
 import { toast } from "sonner"
-import { Button } from "@/components/ui/button"
+import { Button, type buttonVariants } from "@/components/ui/button"
+import type { VariantProps } from "class-variance-authority"
 
 interface BuyButtonProps {
   planId: string
   credits: number
   popular?: boolean
-  variant?: "default" | "outline"
-  size?: "sm" | "default" | "lg"
+  variant?: VariantProps<typeof buttonVariants>["variant"]
+  size?: VariantProps<typeof buttonVariants>["size"]
   className?: string
   children?: React.ReactNode
 }
@@ -24,6 +26,7 @@ export default function BuyButton({
   className,
   children,
 }: BuyButtonProps) {
+  const router = useRouter()
   const [loading, setLoading] = useState(false)
 
   async function handleBuy() {
@@ -40,7 +43,7 @@ export default function BuyButton({
         toast.error("Debes iniciar sesión para comprar créditos", {
           action: {
             label: "Iniciar sesión",
-            onClick: () => (window.location.href = "/auth?tab=login"),
+            onClick: () => router.push("/auth?tab=login"),
           },
         })
         setLoading(false)

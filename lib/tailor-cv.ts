@@ -1,5 +1,5 @@
 import { createDeepSeek } from "@ai-sdk/deepseek"
-import { generateObject } from "ai"
+import { generateText, Output } from "ai"
 import { z } from "zod"
 import { PLACEHOLDER, type CvBullet, type TailoredCv } from "@/lib/cv-types"
 
@@ -104,11 +104,11 @@ export async function tailorCv(
   jobDescription: string,
   gaps: string[]
 ): Promise<TailoredCv> {
-  const { object: raw } = await generateObject({
+  const { output: raw } = await generateText({
     model: deepseek("deepseek-flash"),
     providerOptions: { deepseek: { thinking: { type: "disabled" } } },
     temperature: 0.2,
-    schema: rawCvSchema,
+    output: Output.object({ schema: rawCvSchema }),
     system: SYSTEM,
     prompt: buildPrompt(cvText, jobDescription, gaps),
   })

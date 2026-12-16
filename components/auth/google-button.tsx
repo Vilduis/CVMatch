@@ -15,9 +15,9 @@ export default function GoogleButton({
     <Button
       type="submit"
       variant="outline"
-      size="lg"
+      size="cta"
       disabled={pending}
-      className="h-10 w-full gap-2.5 text-[14px]"
+      className="w-full bg-card shadow-[var(--shadow-sm)]"
     >
       {pending ? <Loader2 className="size-4 animate-spin" /> : <GoogleIcon />}
       {pending ? "Redirigiendo a Google…" : children}

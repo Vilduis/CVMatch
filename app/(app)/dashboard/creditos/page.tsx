@@ -1,15 +1,11 @@
-import Link from "next/link"
-import { ArrowUpRight, Check, Lock, ShieldCheck, Sparkles } from "lucide-react"
-import BuyButton from "@/components/buy-button"
+import { Lock } from "lucide-react"
+import { PageHeader } from "@/components/dashboard/page-header"
+import { DashboardSection } from "@/components/dashboard/section"
+import { PricingCards } from "@/components/marketing/pricing-cards"
 import { getCurrentUser } from "@/lib/current-user"
-import { plansList } from "@/lib/plans"
+import { cn } from "@/lib/utils"
 
-const benefits = [
-  "Análisis completo con IA",
-  "Sugerencias para tu CV",
-  "Preguntas de entrevista",
-  "Historial guardado",
-]
+export const metadata = { title: "Créditos — CVMatch" }
 
 export default async function CreditosPage() {
   const { credits } = await getCurrentUser()
@@ -17,133 +13,49 @@ export default async function CreditosPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <header className="flex flex-col gap-1">
-        <p className="text-[11px] font-medium tracking-[0.18em] text-muted-foreground uppercase">
-          Cuenta
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight">Créditos</h1>
-        <p className="mt-1 max-w-2xl text-[14px] leading-relaxed text-muted-foreground">
-          Cada análisis consume 1 crédito. Los créditos no vencen — úsalos a tu
-          ritmo.
-        </p>
-      </header>
+      <PageHeader
+        title="Créditos"
+        description="Cada análisis o CV adaptado usa 1 crédito. Pagas una vez y los créditos no vencen."
+      />
 
-      <section className="rounded-xl border border-border/60 bg-card/40 p-6 sm:p-8">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="flex flex-col gap-1">
-            <p className="text-[10.5px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
-              Saldo disponible
-            </p>
-            <p className="font-mono text-6xl leading-none font-semibold tabular-nums sm:text-7xl">
-              {credits}
-            </p>
-            <p className="text-[13px] text-muted-foreground">
-              {credits === 1 ? "análisis disponible" : "análisis disponibles"}
-            </p>
-          </div>
-
-          {isEmpty && (
-            <div className="inline-flex items-center gap-2 self-start rounded-full border border-[var(--warning)]/30 bg-[var(--warning)]/10 px-3 py-1 text-[11.5px] font-medium text-[var(--warning)]">
-              <Sparkles className="size-3" />
-              Recarga para seguir analizando
-            </div>
-          )}
+      <section
+        aria-label="Saldo"
+        className={cn(
+          "flex flex-col gap-4 rounded-3xl border p-6 sm:flex-row sm:items-end sm:justify-between sm:p-8",
+          isEmpty
+            ? "border-[var(--warning)]/30 bg-[oklch(0.980_0.025_85)]"
+            : "border-[var(--brand-leaf)]/30 bg-[var(--brand-wash)]"
+        )}
+      >
+        <div>
+          <p className="text-sm text-foreground/70">Saldo disponible</p>
+          <p className="mt-2 font-display text-display leading-none font-semibold tracking-[-0.04em] tabular-nums">
+            {credits}
+            <span className="ml-2 text-xl font-medium tracking-normal text-foreground/60">
+              {credits === 1 ? "crédito" : "créditos"}
+            </span>
+          </p>
         </div>
+        <p className="max-w-xs text-sm leading-relaxed text-foreground/75 sm:text-right">
+          {isEmpty
+            ? "Recarga un paquete para seguir analizando ofertas."
+            : credits === 1
+              ? "Te alcanza para 1 análisis o 1 CV adaptado."
+              : `Te alcanza para ${credits} análisis o CVs adaptados.`}
+        </p>
       </section>
 
-      <section className="flex flex-col gap-4">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <p className="text-[10.5px] font-medium tracking-[0.16em] text-muted-foreground uppercase">
-              Recargar
-            </p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight">
-              Elige un plan
-            </h2>
-          </div>
-          <Link
-            href="/precios"
-            className="inline-flex items-center gap-1 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground"
-          >
-            Ver detalles completos
-            <ArrowUpRight className="size-3" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:items-stretch">
-          {plansList.map((plan) => (
-            <div
-              key={plan.id}
-              className={
-                "group relative flex h-full flex-col rounded-xl border bg-card/40 p-5 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-md " +
-                (plan.popular
-                  ? "border-primary/40 bg-primary/[0.04]"
-                  : "border-border/60 hover:border-border")
-              }
-            >
-              {plan.popular && (
-                <span className="absolute -top-2 left-5 inline-flex items-center gap-1 rounded-full border border-primary/40 bg-background px-2 py-0.5 text-[10px] font-medium text-primary">
-                  <Sparkles className="size-2.5" />
-                  Más popular
-                </span>
-              )}
-
-              <div className="flex items-baseline justify-between">
-                <h3 className="text-[14.5px] font-semibold tracking-tight">
-                  {plan.nombre}
-                </h3>
-                <span className="text-[11px] text-muted-foreground">
-                  {plan.credits} créditos
-                </span>
-              </div>
-
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="font-mono text-[11px] font-medium text-muted-foreground">
-                  S/
-                </span>
-                <span className="font-mono text-3xl font-semibold tracking-tight tabular-nums">
-                  {plan.precio}
-                </span>
-              </div>
-              <p className="mt-0.5 text-[11px] text-muted-foreground">
-                S/ {(parseFloat(plan.precio) / plan.credits).toFixed(2)} por
-                análisis
-              </p>
-
-              <ul className="mt-5 flex-1 space-y-1.5 text-[12.5px] text-foreground/80">
-                {benefits.map((b) => (
-                  <li key={b} className="flex items-center gap-2">
-                    <Check
-                      className="size-3 shrink-0 text-[var(--success)]"
-                      strokeWidth={2.25}
-                    />
-                    {b}
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-5">
-                <BuyButton
-                  planId={plan.id}
-                  credits={plan.credits}
-                  popular={plan.popular}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <Lock className="size-3" />
-            Pago seguro vía Stripe
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="size-3" />
-            Créditos sin fecha de vencimiento
-          </span>
-        </div>
-      </section>
+      <DashboardSection
+        id="recargar"
+        title="Recargar créditos"
+        className="gap-5"
+      >
+        <PricingCards />
+        <p className="inline-flex items-center gap-1.5 text-caption text-muted-foreground">
+          <Lock className="size-3.5" aria-hidden />
+          Pago seguro con Stripe · Precios en soles (PEN)
+        </p>
+      </DashboardSection>
     </div>
   )
 }

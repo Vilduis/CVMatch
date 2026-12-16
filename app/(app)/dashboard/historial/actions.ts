@@ -14,4 +14,5 @@ export async function deleteAnalysis(analysisId: string) {
     .where(and(eq(analyses.id, analysisId), eq(analyses.userId, dbUser.id)))
 
   revalidatePath("/dashboard/historial")
+  revalidatePath("/dashboard/cvs")
 }
